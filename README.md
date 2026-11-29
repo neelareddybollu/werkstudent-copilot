@@ -12,8 +12,9 @@ never applies for you and never automates LinkedIn.
    `git clone https://github.com/neelareddybollu/werkstudent-copilot.git`
 2. **Install Python 3.11 or newer** from [python.org](https://www.python.org/downloads/)
    (on Windows, tick **"Add python.exe to PATH"**).
-3. **Start:** double-click `start.bat` on Windows, or run `./start.sh` on macOS / Linux.
-   Your browser opens http://127.0.0.1:8000.
+3. **Start:** double-click `start.bat` on Windows, or run `bash start.sh` on macOS / Linux / WSL.
+   Your browser opens http://127.0.0.1:8000. On Ubuntu or WSL, first run
+   `sudo apt install python3-venv python3-pip` if Python says venv is missing.
 4. **Set up:** fill in your **Profile** (your CV), add a few **Companies** and press **Scan**.
 5. **Apply:** open a job in the **Inbox**, press **Prepare documents**, check the CV and
    cover letter, submit them yourself on the company's site, and mark the job as applied.
@@ -43,7 +44,8 @@ name as the file's author, no generator names in the file.
 2. Optional, for PDF files: install [LibreOffice](https://www.libreoffice.org/download/). Without it you get Word files only.
 3. Start the app:
    - **Windows:** double-click `start.bat`.
-   - **macOS / Linux:** open a terminal in this folder and run `./start.sh`.
+   - **macOS / Linux / WSL:** open a terminal in this folder and run `bash start.sh`
+     (on Ubuntu or WSL, install `python3-venv` first: `sudo apt install python3-venv`).
 
 The first start takes a minute to set up. Then your browser opens
 http://127.0.0.1:8000. Keep the black window open while you use the app; close it
