@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Werkstudent Copilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+/* Layout idea: a work desk. Left: the step you're on. Right: what the app found. CV blue (#1F4E79) is the accent. */
+:root {
+  --ink: #17212b;
+  --muted: #5b6876;
+  --line: #d9e0e7;
+  --paper: #f6f8fa;
+  --card: #ffffff;
+  --accent: #1f4e79;
+  --accent-soft: #e6eef6;
+  --good: #1e7a46; --good-soft: #e5f4ea;
+  --warn: #9a6200; --warn-soft: #fbf1dc;
+  --bad: #b42318; --bad-soft: #fbe9e7;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #e6ebf0; --muted: #9aa8b6; --line: #2c3742; --paper: #0f161c; --card: #161f27;
+    --accent: #7fb0dc; --accent-soft: #1b2b3a;
+    --good: #6fd19a; --good-soft: #15291e; --warn: #e8b65a; --warn-soft: #2c2414; --bad: #f08a80; --bad-soft: #2e1816;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ink: #e6ebf0; --muted: #9aa8b6; --line: #2c3742; --paper: #0f161c; --card: #161f27;
+  --accent: #7fb0dc; --accent-soft: #1b2b3a;
+  --good: #6fd19a; --good-soft: #15291e; --warn: #e8b65a; --warn-soft: #2c2414; --bad: #f08a80; --bad-soft: #2e1816;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--font-body); }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+h2 { font-size: 20px; font-weight: 600; }
+h3 { font-size: 15px; font-weight: 600; }
+a { color: var(--accent); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header.top { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between;
+  padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--card); }
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand b { font-size: 18px; color: var(--accent); }
+.brand span, .note { color: var(--muted); font-size: 13px; }
+nav.steps { display: flex; gap: 4px; flex-wrap: wrap; }
+nav.steps a { text-decoration: none; color: var(--muted); padding: 6px 12px; border-radius: 6px; font-weight: 500; font-size: 14px; }
+nav.steps a .n { font-family: var(--font-num); margin-right: 6px; }
+nav.steps a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+
+main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; }
+.view { display: none; }
+.view.on { display: block; }
+.lead { color: var(--muted); max-width: 70ch; margin: 6px 0 20px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+label.f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 500; }
+input[type=text], input[type=email], input[type=url], input[type=date], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); font-size: 14px; }
+textarea { min-height: 70px; resize: vertical; }
+textarea.ad { min-height: 220px; }
+.btn { border: 1px solid var(--line); background: var(--card); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 14px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--card); }
+.btn.small { padding: 4px 10px; font-size: 13px; }
+.btn.danger { color: var(--bad); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+
+.entry { border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 10px; }
+.entry-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.entry-head b { font-size: 14px; }
+details.sec > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+details.sec[open] > summary { margin-bottom: 10px; }
+
+.verdict { display: grid; gap: 12px; }
+.score { display: flex; align-items: baseline; gap: 10px; }
+.score .big { font-family: var(--font-num); font-size: 44px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); }
+.check { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; padding: 10px; border-radius: 8px; }
+.check.good { background: var(--good-soft); } .check.warn { background: var(--warn-soft); } .check.bad { background: var(--bad-soft); }
+.check .ic { font-weight: 700; font-family: var(--font-num); }
+.check.good .ic { color: var(--good); } .check.warn .ic { color: var(--warn); } .check.bad .ic { color: var(--bad); }
+.check small { color: var(--muted); display: block; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); }
+.chip.hit { border-color: transparent; background: var(--good-soft); color: var(--good); }
+.chip.miss { border-color: transparent; background: var(--bad-soft); color: var(--bad); }
+.pill { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+td.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+td select, td input { min-width: 120px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.stat b { display: block; font-family: var(--font-num); font-size: 26px; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 13px; }
+
+/* CV preview: A4 sheet, the approved master layout */
+.sheet-wrap { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #8a96a3; padding: 12px; }
+.sheet { width: 794px; min-height: 1123px; background: #fff; color: #000; padding: 60px; font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif;
+  transform-origin: top left; font-size: 13.3px; line-height: 1.25; position: relative; }
+.sheet .pageline { position: absolute; left: 0; right: 0; top: 1123px; border-top: 2px dashed #b42318; }
+.sheet .pageline span { position: absolute; right: 8px; top: 2px; font-size: 11px; color: #b42318; }
+.cv-name { text-align: center; font-size: 29px; font-weight: 700; color: #1F4E79; text-transform: uppercase; }
+.cv-contact { text-align: center; font-size: 12px; margin-top: 2px; }
+.cv-contact .ic { color: #1F4E79; font-weight: 700; margin-right: 4px; }
+.cv-contact .sp { display: inline-block; width: 22px; }
+.cv-hr { border-bottom: 1px solid #1F4E79; margin: 6px 0 2px; }
+.cv-h { color: #1F4E79; font-weight: 700; font-size: 12px; text-transform: uppercase; }
+.cv-line { display: flex; justify-content: space-between; gap: 12px; }
+.cv-b { font-weight: 700; }
+.cv-ind { padding-left: 20px; }
+.cv-it { font-style: italic; }
+.cv-small { font-size: 12px; }
+.cv-res { font-size: 11.3px; font-style: italic; padding-left: 32px; }
+.cv-res a { color: #000; }
+.cv-ul { margin: 0; padding-left: 30px; }
+.cv-ul li { margin: 0; }
+.cl { font-size: 14.6px; line-height: 1.3; }
+.cl .r { text-align: right; }
+.cl p { margin: 0; }
+.cl .body { text-align: justify; margin-bottom: 13px; }
+
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--card); padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; }
+.toast.on { opacity: 1; }
+.banner { background: var(--warn-soft); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>Werkstudent Copilot</b><span>Demo. Everything you type stays in this browser.</span></div>
+  <nav class="steps" aria-label="Steps">
+    <a href="#profile" data-view="profile"><span class="n">1</span>Profile</a>
+    <a href="#job" data-view="job"><span class="n">2</span>Check a job</a>
+    <a href="#documents" data-view="documents"><span class="n">3</span>Documents</a>
+    <a href="#tracker" data-view="tracker"><span class="n">4</span>Tracker</a>
+  </nav>
+</header>
+
+<main>
+  <div id="exampleBanner" class="banner" hidden>You're looking at example data for "Alex Example". Replace it with your own in <a href="#profile">Profile</a>, or <button class="btn small" id="clearExample" type="button">start empty</button>.</div>
+
+  <!-- 1 PROFILE -->
+  <section class="view" id="view-profile" aria-labelledby="h-profile">
+    <h2 id="h-profile" style="margin-top:16px">Your profile</h2>
+    <p class="lead">This is your CV as data. The app builds every tailored CV from it, so write each line as you want it to appear. Use **double stars** to make words bold.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Basics</h3>
+        <div class="fields">
+          <label class="f">Full name<input type="text" id="p-name"></label>
+          <label class="f">Email<input type="email" id="p-email"></label>
+          <label class="f">Phone<input type="text" id="p-phone"></label>
+          <label class="f">City line on CV<input type="text" id="p-location" placeholder="10115 Berlin (Germany)"></label>
+          <label class="f">LinkedIn URL<input type="url" id="p-linkedin" placeholder="https://linkedin.com/in/…"></label>
+          <label class="f">GitHub URL<input type="url" id="p-github" placeholder="https://github.com/…"></label>
+          <label class="f">Your German level
+            <select id="p-german"><option value="">Not set</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
+          <label class="f">Extra header items (optional)<input type="text" id="p-extra" placeholder="Date of birth, nationality, separated by ;"></label>
+        </div>
+        <h3>Job preferences</h3>
+        <div class="row" id="p-roles">
+          <label><input type="checkbox" value="werkstudent"> Werkstudent</label>
+          <label><input type="checkbox" value="internship"> Internship</label>
+          <label><input type="checkbox" value="thesis"> Thesis</label>
+          <label><input type="checkbox" value="graduate"> Graduate / entry level</label>
+        </div>
+        <div class="fields">
+          <label class="f">Skip jobs whose title contains<input type="text" id="p-exclude" placeholder="sales, support, fpga"></label>
+          <label class="f">Only jobs mentioning one of (optional)<input type="text" id="p-include" placeholder="5g, network, python"></label>
+        </div>
+        <div class="row">
+          <button class="btn" type="button" id="exportBtn">Export my data (.json)</button>
+          <label class="btn" for="importFile" style="display:inline-block">Import data</label>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+          <button class="btn danger" type="button" id="deleteAll">Delete everything</button>
+        </div>
+        <p class="note" style="margin:0">Your data is saved in this browser only. Export it now and then: clearing the browser deletes it.</p>
+      </div>
+      <div class="card" id="listEditors"></div>
+    </div>
+  </section>
+
+  <!-- 2 JOB -->
+  <section class="view" id="view-job" aria-labelledby="h-job">
+    <h2 id="h-job" style="margin-top:16px">Check a job before you apply</h2>
+    <p class="lead">Paste the whole ad. The app checks the role type, how much German it really needs, and how well your profile covers its keywords.</p>
+    <div class="grid2">
+      <form class="card" id="jobForm">
+        <div class="fields">
+          <label class="f">Job title<input type="text" id="j-title" required></label>
+          <label class="f">Company<input type="text" id="j-company"></label>
+          <label class="f">Location<input type="text" id="j-location"></label>
+          <label class="f">Link to the ad<input type="url" id="j-url"></label>
+        </div>
+        <label class="f">Full ad text<textarea class="ad" id="j-ad" required></textarea></label>
+        <div class="row"><button class="btn primary" type="submit">Check this job</button></div>
+      </form>
+      <div class="card verdict" id="verdict" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 3 DOCUMENTS -->
+  <section class="view" id="view-documents" aria-labelledby="h-docs">
+    <h2 id="h-docs" style="margin-top:16px">Tailored CV and cover letter</h2>
+    <p class="lead">Skills the ad asks for move to the front of each row. Nothing is added that isn't in your profile. You write the cover letter; the app lays it out.</p>
+    <div class="grid2">
+      <div class="card">
+        <label class="f">For which job?<select id="d-job"></select></label>
+        <label class="row" style="gap:8px"><input type="checkbox" id="d-tailor" checked> Reorder my skills for this job</label>
+        <label class="f">Fill the page: line spacing
+          <select id="d-scale"><option value="1">Normal</option><option value="1.04">A little more</option><option value="1.08">More</option></select></label>
+        <div class="row">
+          <button class="btn primary" type="button" id="dlCv">Download CV (.docx)</button>
+        </div>
+        <p class="note" id="fitNote" style="margin:0"></p>
+        <h3>Cover letter</h3>
+        <label class="f">Body paragraphs (leave a blank line between paragraphs)<textarea id="d-cl" style="min-height:220px"></textarea></label>
+        <div class="row"><button class="btn" type="button" id="dlCl">Download cover letter (.docx)</button></div>
+        <p class="note" style="margin:0">Downloads open in Word, Google Docs or LibreOffice; save as PDF from there. Em dashes and arrow symbols are removed and you are set as the file's author.</p>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h3>Preview</h3>
+          <div class="row"><button class="btn small" type="button" id="pvCv" aria-pressed="true">CV</button><button class="btn small" type="button" id="pvCl" aria-pressed="false">Cover letter</button></div></div>
+        <div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 TRACKER -->
+  <section class="view" id="view-tracker" aria-labelledby="h-tracker">
+    <h2 id="h-tracker" style="margin-top:16px">Your applications</h2>
+    <p class="lead">The interview rate tells you whether your approach works. Update the status as replies come in.</p>
+    <div class="stats" id="stats"></div>
+    <div class="card" style="margin-top:16px">
+      <div class="tablewrap"><table id="trackTable"><thead><tr><th>Company</th><th>Role</th><th>Fit</th><th>German</th><th>Status</th><th>Applied</th><th>Follow up</th><th>Notes</th><th></th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const LEX = {"stop": ["a", "aber", "abilities", "ability", "able", "about", "above", "across", "after", "ag", "all", "alle", "allen", "aller", "als", "also", "am", "an", "analyse", "analytisch", "analytische", "analyze", "and", "anforderungen", "any", "arbeiten", "arbeitest", "arbeitsweise", "are", "area", "areas", "as", "assist", "at", "auch", "auf", "aufbereitung", "aufgaben", "aus", "automate", "automation", "bachelorstudium", "based", "be", "been", "before", "bei", "being", "bell", "below", "benefits", "bereich", "bereichen", "bereit", "berlin", "between", "bewerbung", "bieten", "bietest", "bis", "bist", "bosch", "both", "branche", "bringst", "but", "by", "bzw", "can", "candidate", "candidates", "capture", "captures", "could", "current", "currently", "dabei", "dann", "das", "dazu", "dein", "deine", "deinem", "deiner", "dem", "den", "der", "des", "deutsch", "deutschkenntnisse", "develop", "dich", "did", "die", "diese", "diesen", "dieser", "dieses", "different", "dir", "do", "document", "does", "dort", "du", "durch", "during", "e.g", "each", "eg", "eigeninitiative", "eigenverantwortlich", "ein", "einarbeiten", "eine", "einem", "einen", "einer", "englisch", "englischkenntnisse", "english", "enrolled", "ensure", "entwickeln", "entwicklung", "erfahrung", "erfahrungen", "ergebnisse", "ergebnissen", "ericsson", "erste", "erster", "es", "etc", "europe", "evaluate", "excellent", "experience", "experienced", "f/m/d", "fachrichtung", "faehigkeit", "faehigkeiten", "familiarity", "few", "field", "fields", "firma", "first", "five", "fluent", "fmd", "for", "four", "fragestellungen", "freuen", "from", "fuer", "fundiert", "fundierte", "german", "germany", "gerne", "get", "give", "given", "gmbh", "good", "gut", "gute", "guten", "guter", "haben", "had", "has", "hast", "hat", "have", "he", "help", "her", "herausfordernd", "herausfordernden", "here", "heterogeneous", "hier", "his", "hochschule", "hohe", "hohen", "hoher", "how", "i", "i.e", "ie", "if", "ihre", "ihrer", "im", "in", "inc", "including", "independently", "integrate", "integration", "interesse", "intern", "internship", "into", "is", "ist", "it", "its", "jetzt", "job", "join", "just", "kann", "kenntnisse", "key", "knowledge", "koennen", "kollegen", "kolleginnen", "kompetenz", "konzepte", "konzepten", "lab", "labs", "laufenden", "laufendes", "like", "looking", "ltd", "m/f/d", "m/w/d", "made", "maintain", "maintenance", "make", "man", "masterstudium", "may", "me", "mehr", "mfd", "might", "mit", "mitarbeit", "modern", "moderne", "modernen", "moderner", "moeglichkeit", "moeglichkeiten", "monate", "monaten", "more", "most", "motivated", "munich", "mwd", "my", "nach", "need", "needs", "neue", "neuen", "neuer", "new", "no", "noch", "nokia", "nor", "not", "nur", "oder", "of", "off", "offer", "on", "once", "one", "opportunity", "optional", "or", "other", "our", "out", "over", "own", "part", "parts", "per", "perform", "performing", "place", "plus", "position", "praesentation", "praktikant", "praktikantin", "praktikum", "preferred", "prepare", "problemloesungskompetenz", "processing", "profil", "profile", "program", "programme", "prototypisch", "prototypische", "qualifikationen", "related", "relevant", "reliable", "report", "reports", "required", "requirement", "requirements", "research", "responsibilities", "results", "role", "run", "same", "schon", "schrift", "scripting", "second", "sehr", "sein", "seine", "selbststaendig", "selbststaendige", "set", "setup", "shall", "she", "should", "sich", "sie", "siemens", "simulation", "simulations", "sind", "skill", "skills", "so", "solid", "some", "sowie", "spannende", "spannenden", "spoken", "sprachen", "standort", "stelle", "stellen", "strong", "structured", "strukturiert", "strukturierte", "student", "studentin", "students", "studienrichtung", "studierende", "studierenden", "studierst", "studies", "studium", "study", "stunden", "such", "suchen", "support", "supporting", "taetigkeit", "take", "taken", "task", "tasks", "team", "teams", "technisch", "technische", "technischen", "technischer", "test", "testbed", "testing", "tests", "than", "that", "the", "their", "them", "themen", "then", "there", "these", "they", "third", "this", "those", "three", "through", "to", "tool", "tools", "trials", "two", "ueber", "umfeld", "und", "under", "understanding", "universitaet", "uns", "unser", "unsere", "unserem", "unseren", "unserer", "unter", "unternehmen", "unterstuetzt", "unterstuetzung", "untersuchung", "up", "us", "use", "used", "uses", "using", "vergleich", "vergleichbare", "vergleichbaren", "very", "via", "von", "vor", "vorteil", "vorzugsweise", "w/m/d", "war", "waren", "was", "we", "we'll", "we're", "welcome", "well", "werden", "were", "werkstudent", "werkstudentin", "werkstudierende", "what", "when", "where", "which", "while", "who", "wie", "will", "wir", "wird", "with", "within", "wmd", "woche", "wochenstunden", "work", "working", "wort", "would", "written", "wurde", "wurden", "yet", "you", "you'll", "you're", "your", "zu", "zuarbeit", "zum", "zur"], "bigrams": ["5g core", "5g nr", "5g ran", "6g research", "amf smf", "base station", "cloud computing", "communications engineering", "computer science", "core network", "deep learning", "digital communication", "edge computing", "electrical engineering", "free5gc", "ip networking", "lte 4g", "lte/4g", "machine learning", "matlab simulink", "mm-wave", "mmwave", "mobile communication", "network function", "network slicing", "network virtualisation", "network virtualization", "o-ran", "omnet++", "omnetpp", "open ran", "osi model", "osi tcp/ip", "packet switched", "python c++", "quality of service", "radio access", "sdn nfv", "signal processing", "smf upf", "software defined", "tcp/ip", "test automation"], "de_en": {"nachrichtentechnik": "communications engineering", "nachrichtenuebertragung": "digital communication transmission", "funkkommunikation": "wireless communication radio", "funkverfahren": "radio transmission", "funk": "radio", "mobilfunk": "mobile communication cellular", "mobilfunknetz": "mobile network", "mobilfunknetze": "mobile network", "telekommunikation": "telecommunications", "netzwerk": "network", "netzwerke": "network", "netzwerken": "network", "netz": "network", "netze": "network", "netzen": "network", "signalverarbeitung": "signal processing", "kanalcodierung": "channel coding", "kanalschaetzung": "channel estimation", "modulationsverfahren": "modulation", "uebertragungsverfahren": "transmission scheme", "uebertragung": "transmission", "elektrotechnik": "electrical engineering", "informatik": "computer science", "informationstechnik": "information technology", "hochfrequenz": "rf radio frequency", "hochfrequenztechnik": "rf engineering", "messtechnik": "measurement test", "messungen": "measurement", "messung": "measurement", "regelungstechnik": "control engineering", "programmierung": "programming", "programmierkenntnisse": "programming", "softwareentwicklung": "software development", "datenverarbeitung": "data processing", "datenanalyse": "data analysis", "kuenstliche": "artificial", "intelligenz": "intelligence", "maschinelles": "machine", "lernen": "learning", "antennentechnik": "antenna", "schaltungstechnik": "circuit design", "mathematischer": "mathematical", "mathematische": "mathematical", "modellierung": "modeling modelling", "simulationen": "simulation", "energieeffizienz": "energy efficiency", "echtzeit": "real-time", "eingebettete": "embedded", "drahtlose": "wireless", "drahtlosen": "wireless", "drahtloser": "wireless", "optische": "optical", "protokolle": "protocols", "protokollen": "protocols", "schnittstellen": "interfaces", "werkzeuge": "tools", "werkzeugen": "tools", "leistungsfaehigkeit": "performance", "robustheit": "robustness", "stoerbedingungen": "interference", "auswertung": "analysis evaluation", "versuchsaufbau": "test setup", "pruefung": "testing validation", "validierung": "validation", "kommunikationssysteme": "communication systems", "kommunikationssystemen": "communication systems", "kommunikationstechnik": "communication engineering", "kanal": "channel", "kanaele": "channel", "algorithmen": "algorithms", "analyse": "analysis", "detektierbarkeit": "detection", "digitale": "digital", "digitaler": "digital", "digitalen": "digital", "systeme": "systems", "systemen": "systems", "verfahren": "methods", "entwicklungsumgebung": "development environment", "versionsverwaltung": "git version control", "datenbanken": "databases", "betriebssysteme": "operating systems", "rechnernetze": "computer networks", "funknetze": "radio networks", "funknetzen": "radio networks", "satellitenkommunikation": "satellite communication"}};
+const STOP = new Set(LEX.stop), BIGRAMS = new Set(LEX.bigrams), DE_EN = LEX.de_en;
+const STATUSES = ["to review", "preparing", "applied", "interview", "offer", "rejected", "withdrawn"];
+const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
+
+/* ---------- example data ---------- */
+const EXAMPLE = {
+  profile: {
+    name: "Alex Example", email: "alex.example@example.com", phone: "+49 151 00000000", location: "10115 Berlin (Germany)",
+    linkedin: "https://linkedin.com/in/alex-example", github: "https://github.com/alex-example", german: "B1", extra: "",
+    roles: ["werkstudent", "internship"], exclude: "", include: "",
+    education: [
+      { title: "M.Sc. Communications Engineering", institution: "Example University, Germany", date: "2025 – Present", subtitle: "Specialisation: Wireless Networks", coursework: "Relevant Coursework: Mobile Communication, Networking, Machine Learning" },
+      { title: "B.Sc. Electrical Engineering", institution: "Example Institute of Technology", date: "2020 – 2024", subtitle: "", coursework: "" }],
+    skills: [
+      { label: "Networks", items: "TCP/IP, 5G NR, LTE, Wireshark, Network Simulation" },
+      { label: "Programming", items: "Python, C++, Linux, Git, Docker" },
+      { label: "Languages", items: "English (C1), German (B1)" }],
+    experience: [
+      { role: "Working Student", employer: "Example Telecom GmbH, Berlin", tech: "", date: "Oct 2025 – Present", bullets: "**Automated lab test reports** in Python, cutting manual work for the test team.\nMaintained Docker images for the lab's test tools.", result: "", links: "" }],
+    projects: [
+      { title: "LTE Throughput Simulator", tools: "Python / NumPy", date: "03/2025 – 06/2025", bullets: "Simulated downlink throughput under different scheduling strategies.\nCompared round-robin and proportional-fair schedulers on cell-edge users." }],
+    certifications: [{ title: "Example Networking Certificate, Example Academy, 2025.", desc: "Routing, switching and IP addressing fundamentals." }]
+  },
+  jobs: [{
+    id: 1, title: "Werkstudent (m/w/d) 5G Testautomatisierung", company: "Beispiel Netze GmbH", location: "Berlin", url: "",
+    ad: "Working Student 5G Test Automation (m/f/d). Your tasks: automate tests for our 5G NR lab in Python, maintain Docker-based test tools on Linux, analyse traces with Wireshark. Your profile: studies in communications engineering or computer science, knowledge of TCP/IP, Kubernetes is a plus. Fluent English; German is a plus.",
+    status: "to review", applied: "", follow: "", notes: "", cl: ""
+  }],
+  example: true
+};
+
+/* ---------- storage ---------- */
+const KEY = "wsc-demo-v1";
+let S;
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) {}
+  return JSON.parse(JSON.stringify(EXAMPLE));
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+S = load();
+
+/* ---------- helpers ---------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), 3200); }
+function humanize(text, atEnd) {
+  text = String(text ?? "").replace(/↳ ?|→ ?|⇒ ?/g, "");
+  if (atEnd && /—\s*$/.test(text)) text = text.replace(/\s*—\s*$/, ": ");
+  return text.replace(/ — /g, ", ").replace(/— /g, ", ").replace(/ —/g, ",").replace(/—/g, ", ").replace(/,\s*,/g, ",");
+}
+const lines = s => String(s || "").split("\n").map(x => x.trim()).filter(Boolean);
+const csv = s => String(s || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+function linkLabel(url) { return String(url || "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""); }
+
+/* ---------- scoring (port of score_jd_match.py) ---------- */
+function normDe(t) { return t.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue").replace(/ß/g, "ss"); }
+function tokenize(text) {
+  return normDe(String(text)).toLowerCase().replace(/[^a-z0-9\s+#\-/]/g, " ").split(/\s+/).map(w => w.replace(/^[-/]+|[-/]+$/g, "")).filter(Boolean);
+}
+function keywords(text) {
+  const toks = tokenize(text), kw = new Map(), add = (k, n = 1) => kw.set(k, (kw.get(k) || 0) + n);
+  for (let i = 0; i < toks.length - 1; i++) { const b = toks[i] + " " + toks[i + 1]; if (BIGRAMS.has(b)) add(b); }
+  for (const tok of toks) {
+    if (STOP.has(tok) || tok.length < 3) continue;
+    if (DE_EN[tok]) { const m = DE_EN[tok]; if (BIGRAMS.has(m)) add(m); m.split(" ").forEach(w => { if (!STOP.has(w)) add(w); }); continue; }
+    if (tok.includes("-")) {
+      let handled = false;
+      for (const part of tok.split("-")) {
+        if (DE_EN[part]) { DE_EN[part].split(" ").forEach(w => { if (!STOP.has(w)) add(w); }); handled = true; }
+        else if (part.length >= 3 && !STOP.has(part)) { add(part); handled = true; }
+      }
+      if (handled) continue;
+    }
+    if (/[a-z0-9]/.test(tok)) add(tok);
+  }
+  return kw;
+}
+function scoreMatch(adText, cvText) {
+  const ad = keywords(adText), cv = new Set(keywords(cvText).keys());
+  let total = 0, got = 0; const matched = [], missing = [];
+  [...ad.entries()].sort((a, b) => b[1] - a[1]).forEach(([k, f]) => { total += f; if (cv.has(k)) { got += f; matched.push(k); } else missing.push(k); });
+  return { score: total ? Math.round(got / total * 1000) / 10 : 0, matched, missing };
+}
+
+/* ---------- German requirement (port of language.py) ---------- */
+const RULES = [
+  [/(?:deutsch\w*|german)[^.\n]{0,40}?\b(c2)\b/, "C2"], [/\b(c2)\b[^.\n]{0,25}(?:deutsch\w*|german)/, "C2"],
+  [/(?:deutsch\w*|german)[^.\n]{0,40}?\b(c1)\b/, "C1"], [/\b(c1)\b[^.\n]{0,25}(?:deutsch\w*|german)/, "C1"],
+  [/(?:deutsch\w*|german)[^.\n]{0,40}?\b(b2)\b/, "B2"], [/\b(b2)\b[^.\n]{0,25}(?:deutsch\w*|german)/, "B2"],
+  [/(?:deutsch\w*|german)[^.\n]{0,40}?\b(b1)\b/, "B1"], [/\b(b1)\b[^.\n]{0,25}(?:deutsch\w*|german)/, "B1"],
+  [/(muttersprach\w*|native)[^.\n]{0,30}(deutsch|german)/, "C2"], [/(deutsch|german)[^.\n]{0,30}(muttersprach\w*|native)/, "C2"],
+  [/(verhandlungssicher\w*|flie(?:ß|ss)end\w*)[^.\n]{0,40}deutsch/, "C1"], [/deutsch\w*[^.\n]{0,30}(verhandlungssicher|flie(?:ß|ss)end)/, "C1"],
+  [/(fluent|business[- ]fluent|excellent|very good|proficient)[^.\n]{0,25}german/, "C1"], [/german[^.\n]{0,25}(fluent|business[- ]fluent|proficien)/, "C1"],
+  [/(sehr gute|exzellente|ausgezeichnete)[^.\n]{0,25}deutsch/, "C1"],
+  [/\bgute[^.\n]{0,25}deutsch/, "B2"], [/\bgood[^.\n]{0,20}german/, "B2"],
+  [/(grundkenntnisse|basiskenntnisse)[^.\n]{0,25}deutsch/, "A2"], [/deutsch\w*[^.\n]{0,20}grundkenntnisse/, "A2"], [/basic[^.\n]{0,20}german/, "A2"]
+];
+const PLUS = [
+  /(deutsch\w*|german)[^.\n]{0,60}(von vorteil|wünschenswert|wuenschenswert|ein plus|is a plus|a plus|nice to have|an advantage|beneficial|preferred|desirable)/,
+  /(von vorteil|is a plus|nice to have|an advantage)[^.\n]{0,40}(deutsch|german)/
+];
+const DE_MARK = new Set("und der die das mit für fuer wir sie ihre du dein deine bei eine einen auf von zu ist sind oder aufgaben dich uns unser unsere kenntnisse erfahrung studium".split(" "));
+const EN_MARK = new Set("and the with for you your our we are is of to in experience skills studies tasks".split(" "));
+function adLanguage(t) { const w = t.toLowerCase().match(/[a-zäöüß]+/g) || []; let de = 0, en = 0; w.forEach(x => { if (DE_MARK.has(x)) de++; if (EN_MARK.has(x)) en++; }); return de > en ? "de" : "en"; }
+function firstRule(t) {
+  let best = null;
+  for (const [re, lvl] of RULES) { const m = t.match(re); if (m && (!best || LEVELS.indexOf(lvl) > LEVELS.indexOf(best[0]))) best = [lvl, t.slice(Math.max(0, m.index - 10), m.index + m[0].length + 10).trim()]; }
+  return best;
+}
+function germanCheck(text) {
+  const t = text.toLowerCase(), lang = adLanguage(text);
+  for (const re of PLUS) {
+    const m = t.match(re);
+    if (m) { const hard = firstRule(t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)); if (hard) return { required: hard[0], plus: false, evidence: hard[1], lang };
+      return { required: null, plus: true, evidence: text.slice(Math.max(0, m.index - 10), m.index + m[0].length + 10).trim(), lang }; }
+  }
+  const hard = firstRule(t);
+  if (hard) return { required: hard[0], plus: false, evidence: hard[1], lang };
+  if (lang === "de") return { required: "B2", plus: false, evidence: "The ad is written in German and states no level.", lang };
+  return { required: null, plus: false, evidence: "", lang };
+}
+const reachable = (req, lvl) => !req || (!!lvl && LEVELS.indexOf(lvl) >= LEVELS.indexOf(req));
+
+/* ---------- role type and filters (port of filters.py) ---------- */
+const ROLE_WORDS = { werkstudent: ["werkstudent", "working student", "studentische hilfskraft", "student assistant"], internship: ["praktikum", "praktikant", "internship", "intern ", "intern)", "intern,"], thesis: ["masterarbeit", "bachelorarbeit", "abschlussarbeit", "thesis"], graduate: ["absolvent", "berufseinsteiger", "graduate", "entry level", "entry-level", "junior", "trainee"] };
+const SENIOR = ["senior", "sr.", "lead ", "principal", "head of", "manager", "director", "architect", "teamleit", "leiter"];
+const DEFAULT_EXCLUDE = ["sales", "vertrieb", "marketing", "support", "helpdesk", "service desk", "cybersecurity", "it security", "antenna design", "beamforming", "fpga", "vhdl", "verilog"];
+function roleType(title) { const t = " " + title.toLowerCase() + " "; for (const [k, ws] of Object.entries(ROLE_WORDS)) if (ws.some(w => t.includes(w))) return k; return "other"; }
+function filterCheck(title, ad, p) {
+  const t = title.toLowerCase(), kind = roleType(title);
+  if (!p.roles.includes(kind)) return [false, kind === "other" ? "The title doesn't say Werkstudent, internship, thesis or graduate." : `It's a ${kind} role, which isn't in your preferences.`];
+  if (kind !== "graduate" && SENIOR.some(s => (" " + t + " ").includes(s))) return [false, "It's a senior role."];
+  const ex = csv(p.exclude).length ? csv(p.exclude) : DEFAULT_EXCLUDE, hit = ex.find(w => t.includes(w));
+  if (hit) return [false, `The title contains "${hit}", which you skip.`];
+  const inc = csv(p.include);
+  if (inc.length && !inc.some(w => (t + " " + ad.toLowerCase()).includes(w))) return [false, "None of your include keywords appear."];
+  return [true, ""];
+}
+
+/* ---------- profile text ---------- */
+function profileText(p) {
+  const parts = [p.name];
+  p.education.forEach(e => parts.push(e.title, e.institution, e.subtitle, e.coursework));
+  p.skills.forEach(s => parts.push(s.label, s.items));
+  p.experience.forEach(x => parts.push(x.role, x.employer, x.tech, x.bullets));
+  p.projects.forEach(x => parts.push(x.title, x.tools, x.bullets));
+  p.certifications.forEach(c => parts.push(c.title, c.desc));
+  return parts.filter(Boolean).join(" ").replace(/\*\*/g, "");
+}
+function assess(job) {
+  const p = S.profile, g = germanCheck(job.ad), [ok, reason] = filterCheck(job.title, job.ad, p), fit = scoreMatch(job.title + " " + job.ad, profileText(p));
+  return { kind: roleType(job.title), german: g, germanOk: reachable(g.required, p.german), ok, reason, fit };
+}
+
+/* ---------- tailoring (port of tailor_skills) ---------- */
+function splitItems(items) { const out = []; let depth = 0, cur = ""; for (const ch of items) { if (ch === "(") depth++; if (ch === ")") depth--; if (ch === "," && depth === 0) { out.push(cur.trim()); cur = ""; } else cur += ch; } if (cur.trim()) out.push(cur.trim().replace(/\.$/, "")); return out; }
+function tailorSkills(skills, ad) {
+  const adk = new Set(keywords(ad).keys()), hits = t => [...keywords(t).keys()].filter(k => adk.has(k)).length;
+  const rows = skills.map(s => ({ label: s.label, items: splitItems(s.items).map((it, i) => [it, hits(it), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]).join(", ") }));
+  const lang = rows.filter(r => /^(language|sprache)/i.test(r.label)), rest = rows.filter(r => !lang.includes(r));
+  return rest.map((r, i) => [r, hits(r.items), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]).concat(lang);
+}
+
+/* ---------- PROFILE VIEW ---------- */
+const LISTS = {
+  education: { label: "Education", one: "education entry", fields: [["title", "Degree"], ["institution", "University"], ["date", "Dates"], ["subtitle", "Specialisation line"], ["coursework", "Coursework line"]], blank: { title: "", institution: "", date: "", subtitle: "", coursework: "" } },
+  skills: { label: "Skills", one: "skill row", fields: [["label", "Row label"], ["items", "Items, comma separated", "area"]], blank: { label: "", items: "" } },
+  experience: { label: "Work experience", one: "job", fields: [["role", "Role"], ["employer", "Employer"], ["tech", "Tech (optional)"], ["date", "Dates"], ["bullets", "Bullets, one per line", "area"], ["result", "Line before links, e.g. Accepted by the maintainer:"], ["links", "Links: label | URL, one per line", "area"]], blank: { role: "", employer: "", tech: "", date: "", bullets: "", result: "", links: "" } },
+  projects: { label: "Projects", one: "project", fields: [["title", "Title"], ["tools", "Tools line"], ["date", "Dates"], ["bullets", "Bullets, one per line", "area"]], blank: { title: "", tools: "", date: "", bullets: "" } },
+  certifications: { label: "Certifications", one: "certification", fields: [["title", "Title, issuer, date"], ["desc", "One-line description"]], blank: { title: "", desc: "" } }
+};
+function renderLists() {
+  const host = $("#listEditors"); host.innerHTML = "";
+  for (const [key, def] of Object.entries(LISTS)) {
+    const d = document.createElement("details"); d.className = "sec"; d.open = key === "experience" || key === "skills";
+    d.innerHTML = `<summary>${def.label} <span class="note">(${S.profile[key].length})</span></summary>`;
+    const box = document.createElement("div"); box.style.display = "grid"; box.style.gap = "10px";
+    S.profile[key].forEach((item, idx) => {
+      const e = document.createElement("div"); e.className = "entry";
+      e.innerHTML = `<div class="entry-head"><b>${esc(item[def.fields[0][0]] || "New " + def.one)}</b><span class="row"><button type="button" class="btn small" data-up>Up</button><button type="button" class="btn small danger" data-del>Remove</button></span></div>`;
+      const f = document.createElement("div"); f.className = "fields";
+      def.fields.forEach(([fk, fl, kind]) => {
+        const id = `l-${key}-${idx}-${fk}`, lab = document.createElement("label"); lab.className = "f"; lab.htmlFor = id; lab.textContent = fl;
+        const inp = document.createElement(kind === "area" ? "textarea" : "input"); if (kind !== "area") inp.type = "text"; inp.id = id; inp.value = item[fk] || "";
+        if (kind === "area") lab.style.gridColumn = "1 / -1";
+        inp.addEventListener("input", () => { item[fk] = inp.value; save(); if (fk === def.fields[0][0]) e.querySelector(".entry-head b").textContent = inp.value || "New " + def.one; });
+        lab.appendChild(inp); f.appendChild(lab);
+      });
+      e.appendChild(f);
+      e.querySelector("[data-del]").onclick = () => { S.profile[key].splice(idx, 1); save(); renderLists(); };
+      e.querySelector("[data-up]").onclick = () => { if (idx) { const a = S.profile[key]; [a[idx - 1], a[idx]] = [a[idx], a[idx - 1]]; save(); renderLists(); } };
+      box.appendChild(e);
+    });
+    const add = document.createElement("button"); add.type = "button"; add.className = "btn small"; add.textContent = "Add " + def.one;
+    add.onclick = () => { S.profile[key].push({ ...def.blank }); save(); renderLists(); host.querySelectorAll("details")[Object.keys(LISTS).indexOf(key)].open = true; };
+    box.appendChild(add); d.appendChild(box); host.appendChild(d);
+  }
+}
+const BASICS = { "p-name": "name", "p-email": "email", "p-phone": "phone", "p-location": "location", "p-linkedin": "linkedin", "p-github": "github", "p-german": "german", "p-extra": "extra", "p-exclude": "exclude", "p-include": "include" };
+function renderBasics() {
+  for (const [id, k] of Object.entries(BASICS)) { const el = $("#" + id); el.value = S.profile[k] || ""; el.oninput = el.onchange = () => { S.profile[k] = el.value; save(); }; }
+  document.querySelectorAll("#p-roles input").forEach(cb => { cb.checked = S.profile.roles.includes(cb.value); cb.onchange = () => { S.profile.roles = [...document.querySelectorAll("#p-roles input:checked")].map(x => x.value); save(); }; });
+}
+
+/* ---------- JOB VIEW ---------- */
+let currentJobId = null;
+function renderVerdict(job) {
+  const v = $("#verdict");
+  if (!job) { v.innerHTML = `<h3>Result</h3><p class="note">Paste an ad and press "Check this job".</p>`; return; }
+  const a = assess(job), g = a.german, lvl = S.profile.german || "not set";
+  const gClass = !g.required ? (g.plus ? "good" : "good") : a.germanOk ? "good" : "bad";
+  const gText = !g.required ? (g.plus ? "German is only a plus." : "No German requirement found.") : a.germanOk ? `Needs German ${g.required}; your level (${lvl}) meets it.` : `Needs German ${g.required}; your level is ${lvl}.`;
+  const verdict = a.ok && a.germanOk;
+  v.innerHTML = `
+    <div class="row" style="justify-content:space-between"><h3>${esc(job.title)}</h3><span class="pill">${esc(a.kind)}</span></div>
+    <div class="score"><span class="big">${a.fit.score}%</span><span class="note">keyword fit with your profile</span></div>
+    <div class="bar" aria-hidden="true"><i style="width:${a.fit.score}%"></i></div>
+    <div class="check ${verdict ? "good" : "bad"}"><span class="ic">${verdict ? "✓" : "✕"}</span><div><b>${verdict ? "Worth applying" : "Probably skip"}</b><small>${verdict ? "It passes your filters and your German level." : esc(!a.ok ? a.reason : "Your German level is below what the ad asks for.")}</small></div></div>
+    <div class="check ${gClass}"><span class="ic">${gClass === "good" ? "✓" : "✕"}</span><div><b>${esc(gText)}</b>${g.evidence ? `<small>From the ad: "${esc(g.evidence)}"</small>` : ""}</div></div>
+    <div><h3 style="margin-bottom:6px">You cover</h3><div class="chips">${a.fit.matched.slice(0, 24).map(k => `<span class="chip hit">${esc(k)}</span>`).join("") || '<span class="note">nothing yet</span>'}</div></div>
+    <div><h3 style="margin-bottom:6px">Missing from your profile</h3><div class="chips">${a.fit.missing.slice(0, 18).map(k => `<span class="chip miss">${esc(k)}</span>`).join("") || '<span class="note">nothing important</span>'}</div>
+      <p class="note" style="margin:8px 0 0">Add a missing keyword to your profile only if you really have that skill.</p></div>
+    <div class="row"><button class="btn primary" type="button" id="toDocs">Prepare documents</button><a class="btn" href="#tracker" style="text-decoration:none">See tracker</a></div>`;
+  $("#toDocs").onclick = () => { $("#d-job").value = String(job.id); location.hash = "documents"; };
+}
+function fillJobForm(job) { $("#j-title").value = job?.title || ""; $("#j-company").value = job?.company || ""; $("#j-location").value = job?.location || ""; $("#j-url").value = job?.url || ""; $("#j-ad").value = job?.ad || ""; }
+$("#jobForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const job = { id: Math.max(0, ...S.jobs.map(j => j.id)) + 1, title: $("#j-title").value.trim(), company: $("#j-company").value.trim(), location: $("#j-location").value.trim(), url: $("#j-url").value.trim(), ad: $("#j-ad").value.trim(), status: "to review", applied: "", follow: "", notes: "", cl: "" };
+  if (!job.title || !job.ad) return;
+  S.jobs.unshift(job); currentJobId = job.id; save(); renderVerdict(job); renderTracker(); renderJobSelect(); toast("Saved to your tracker as \"to review\".");
+});
+
+/* ---------- DOCUMENTS VIEW ---------- */
+function renderJobSelect() {
+  const sel = $("#d-job"), cur = sel.value;
+  sel.innerHTML = `<option value="">No job: plain CV</option>` + S.jobs.map(j => `<option value="${j.id}">${esc(j.company || "Company")}: ${esc(j.title)}</option>`).join("");
+  sel.value = cur && S.jobs.some(j => String(j.id) === cur) ? cur : (S.jobs[0] ? String(S.jobs[0].id) : "");
+}
+const selectedJob = () => S.jobs.find(j => String(j.id) === $("#d-job").value) || null;
+function cvModel() {
+  const p = S.profile, job = selectedJob();
+  const skills = job && $("#d-tailor").checked ? tailorSkills(p.skills, job.title + " " + job.ad) : p.skills;
+  return { p, job, skills, scale: parseFloat($("#d-scale").value) || 1 };
+}
+function md(s) { return esc(humanize(s)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
+function parseLinks(s) { return lines(s).map(l => { const [a, b] = l.split("|").map(x => x.trim()); return b ? { label: a, url: b } : { label: linkLabel(a), url: a }; }); }
+function contactRows(p) {
+  const r1 = [["✉", p.email], p.phone && ["✆", p.phone], p.linkedin && ["LinkedIn", linkLabel(p.linkedin)]].filter(Boolean);
+  const r2 = [p.location && ["◉", p.location], ...String(p.extra || "").split(";").map(x => x.trim()).filter(Boolean).map(x => ["", x]), p.github && ["GitHub", linkLabel(p.github)]].filter(Boolean);
+  return [r1, r2];
+}
+function renderCvPreview() {
+  const { p, skills, scale } = cvModel(), lh = 1.25 * scale, [r1, r2] = contactRows(p);
+  const row = r => r.map(([ic, t]) => `${ic ? `<span class="ic">${esc(ic)}</span>` : ""}${esc(t)}`).join('<span class="sp"></span>');
+  let h = `<div class="cv-name">${esc(p.name)}</div><div class="cv-contact">${row(r1)}</div>${r2.length ? `<div class="cv-contact">${row(r2)}</div>` : ""}`;
+  const sec = t => `<div class="cv-hr"></div><div class="cv-h" style="margin-top:${scale > 1 ? 5 : 0}px">${t}</div>`;
+  h += `<div style="line-height:${lh}">`;
+  if (p.education.length) { h += sec("Education"); p.education.forEach(e => { h += `<div class="cv-line"><span class="cv-b">${md(e.title)}</span><span>${md(e.date)}</span></div>${e.institution ? `<div class="cv-ind cv-b">${md(e.institution)}</div>` : ""}${e.subtitle ? `<div class="cv-ind cv-it">${md(e.subtitle)}</div>` : ""}${e.coursework ? `<div class="cv-ind cv-it">${md(e.coursework)}</div>` : ""}`; }); }
+  if (skills.length) { h += sec("Skills"); skills.forEach(s => { h += `<div class="cv-small"><b>${md(s.label)}:</b>&nbsp; ${md(s.items)}</div>`; }); }
+  if (p.experience.length) { h += sec("Work Experience"); p.experience.forEach(x => { const links = parseLinks(x.links);
+    h += `<div class="cv-line cv-small" style="font-size:12.6px"><b>${md(x.role)}&nbsp; | &nbsp;${md(x.employer)}${x.tech ? `&nbsp; (${md(x.tech)})` : ""}</b><span>${md(x.date)}</span></div><ul class="cv-ul cv-small">${lines(x.bullets).map(b => `<li>${md(b)}</li>`).join("")}</ul>${links.length ? `<div class="cv-res">${md(x.result)} ${links.map(l => `<a>${esc(l.label)}</a>`).join(", ")}</div>` : ""}`; }); }
+  if (p.projects.length) { h += sec("Projects"); p.projects.forEach(x => { h += `<div class="cv-line"><b>${md(x.title)}</b><span>${md(x.date)}</span></div>${x.tools ? `<div class="cv-ind cv-b" style="font-size:12.6px">${md(x.tools)}</div>` : ""}<ul class="cv-ul">${lines(x.bullets).map(b => `<li>${md(b)}</li>`).join("")}</ul>`; }); }
+  if (p.certifications.length) { h += sec("Certifications"); h += `<ul class="cv-ul">${p.certifications.map(c => `<li><b>${md(c.title)}</b>${c.desc ? `<div class="cv-it" style="margin-left:-10px">${md(c.desc)}</div>` : ""}</li>`).join("")}</ul>`; }
+  h += `</div>`;
+  return h;
+}
+function clParagraphs() { return String($("#d-cl").value || "").split(/\n\s*\n/).map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean); }
+function renderClPreview() {
+  const { p, job } = cvModel(), today = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const role = job ? job.title.replace(/\s*[–—-]\s*/g, " ") : "the advertised position";
+  const paras = clParagraphs();
+  return `<div class="cl"><p class="r"><b>${esc(p.name)}</b></p>${p.location ? `<p class="r">${esc(p.location)}</p>` : ""}${p.phone ? `<p class="r">${esc(p.phone)}</p>` : ""}<p class="r" style="margin-bottom:8px">${esc(p.email)}</p><p class="r" style="margin-bottom:11px">${today}</p>
+    <p><b>Hiring Manager</b></p><p><b>${esc(job?.company || "Company")}</b></p><p style="margin-bottom:11px">${esc(job?.location || "Germany")}</p>
+    <p style="margin-bottom:11px"><b>Re: Application for ${esc(role)}</b></p>${(paras.length ? paras : ["Write your paragraphs on the left."]).map(x => `<p class="body">${md(x)}</p>`).join("")}
+    <p>Kind regards,</p><p>&nbsp;</p><p><b>${esc(p.name)}</b></p></div>`;
+}
+let preview = "cv";
+function fitSheet() {
+  const wrap = $("#sheetWrap"), sheet = $("#sheet"), w = wrap.clientWidth - 24, k = Math.min(1, w / 794);
+  sheet.style.transform = `scale(${k})`; wrap.style.height = (Math.max(1123, sheet.scrollHeight) * k + 24) + "px";
+}
+function renderDocs() {
+  const sheet = $("#sheet");
+  sheet.innerHTML = `<div id="sheetBody">${preview === "cv" ? renderCvPreview() : renderClPreview()}</div><div class="pageline"><span>end of page 1</span></div>`;
+  const over = $("#sheetBody").offsetHeight + 120 > 1123 + 4;   /* 120 = top + bottom page margin */
+  const job = selectedJob(), note = $("#fitNote");
+  note.textContent = preview === "cv" && over ? "The preview runs past one page. Shorten a bullet or use Normal spacing." : job ? `Keyword fit for this job: ${assess(job).fit.score}%.` : "";
+  note.style.color = over && preview === "cv" ? "var(--bad)" : "";
+  $("#pvCv").setAttribute("aria-pressed", preview === "cv"); $("#pvCl").setAttribute("aria-pressed", preview === "cl");
+  $("#pvCv").classList.toggle("primary", preview === "cv"); $("#pvCl").classList.toggle("primary", preview === "cl");
+  requestAnimationFrame(fitSheet);
+}
+["d-job", "d-tailor", "d-scale"].forEach(id => $("#" + id).addEventListener("change", () => { const j = selectedJob(); $("#d-cl").value = j?.cl || ""; renderDocs(); }));
+$("#d-cl").addEventListener("input", () => { const j = selectedJob(); if (j) { j.cl = $("#d-cl").value; save(); } if (preview === "cl") renderDocs(); });
+$("#pvCv").onclick = () => { preview = "cv"; renderDocs(); };
+$("#pvCl").onclick = () => { preview = "cl"; renderDocs(); };
+addEventListener("resize", () => requestAnimationFrame(fitSheet));
+
+/* ---------- DOCX writer (WordprocessingML, zipped with JSZip) ---------- */
+const xe = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function run(text, o = {}) {
+  const pr = `<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>${o.b ? "<w:b/>" : ""}${o.i ? "<w:i/>" : ""}${o.color ? `<w:color w:val="${o.color}"/>` : ""}${o.u ? '<w:u w:val="single"/>' : ""}<w:sz w:val="${Math.round((o.size || 10) * 2)}"/></w:rPr>`;
+  return String(text).split("\t").map((part, i) => (i ? `<w:r>${pr}<w:tab/></w:r>` : "") + (part ? `<w:r>${pr}<w:t xml:space="preserve">${xe(part)}</w:t></w:r>` : "")).join("");
+}
+function mdRuns(text, o = {}) { return humanize(text, true).split(/(\*\*.*?\*\*)/).map(part => part.startsWith("**") && part.endsWith("**") ? run(part.slice(2, -2), { ...o, b: true }) : part ? run(part, o) : "").join(""); }
+function para(runs, o = {}) {
+  const sp = `<w:spacing w:before="${o.before || 0}" w:after="${o.after || 0}" w:line="${Math.round(240 * (o.line || 1))}" w:lineRule="auto"/>`;
+  const ind = o.indent || o.hanging ? `<w:ind w:left="${o.indent || 0}"${o.hanging ? ` w:hanging="${o.hanging}"` : ""}/>` : "";
+  const tabs = o.tabs ? `<w:tabs>${o.tabs.map(t => `<w:tab w:val="${t.val}" w:pos="${t.pos}"/>`).join("")}</w:tabs>` : "";
+  const bdr = o.border ? `<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="1F4E79"/></w:pBdr>` : "";
+  const jc = o.align ? `<w:jc w:val="${o.align}"/>` : "";
+  return `<w:p><w:pPr>${bdr}${tabs}${sp}${ind}${jc}</w:pPr>${runs}</w:p>`;
+}
+function makeDocx(build) {
+  const rels = [];
+  const link = (text, url, o) => { const id = "rIdL" + (rels.length + 1); rels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xe(url)}" TargetMode="External"/>`); return `<w:hyperlink r:id="${id}">${run(text, { ...o, u: true })}</w:hyperlink>`; };
+  const { body, page, author, title } = build(link);
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${page}" w:right="${page}" w:bottom="${page}" w:left="${page}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const now = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  const z = new JSZip();
+  z.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`);
+  z.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>`);
+  z.file("word/_rels/document.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${rels.join("")}</Relationships>`);
+  z.file("word/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="20"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`);
+  z.file("docProps/core.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xe(title)}</dc:title><dc:creator>${xe(author)}</dc:creator><cp:lastModifiedBy>${xe(author)}</cp:lastModifiedBy><cp:revision>1</cp:revision><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`);
+  z.file("docProps/app.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Microsoft Office Word</Application></Properties>`);
+  z.file("word/document.xml", doc);
+  return z.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+}
+const W = 10106, BLUE = "1F4E79";
+function cvDocx() {
+  const { p, skills, scale } = cvModel(), L = scale, [r1, r2] = contactRows(p);
+  return makeDocx(link => {
+    const head = items => items.map(([ic, t], i) => (ic ? run(ic, { b: true, color: BLUE, size: 9 }) + run("  ", { size: 9 }) : "") + (ic === "LinkedIn" && p.linkedin ? link(t, p.linkedin, { size: 9 }) : ic === "GitHub" && p.github ? link(t, p.github, { size: 9 }) : ic === "✉" ? link(t, "mailto:" + t, { size: 9 }) : run(t, { size: 9 })) + (i < items.length - 1 ? run("       ", { size: 9 }) : "")).join("");
+    let b = para(run(p.name.toUpperCase(), { b: true, size: 22, color: BLUE }), { align: "center", after: 40 });
+    b += para(head(r1), { align: "center", after: 20 });
+    if (r2.length) b += para(head(r2), { align: "center", after: 60 });
+    const sec = t => para("", { border: true, before: 40, after: 20 }) + para(run(t.toUpperCase(), { b: true, size: 9, color: BLUE }), { before: L > 1 ? 80 : 0, line: L });
+    const tab = [{ val: "right", pos: W }];
+    if (p.education.length) { b += sec("Education"); p.education.forEach(e => { b += para(run(humanize(e.title), { b: true }) + run("\t" + e.date), { tabs: tab, line: L }); if (e.institution) b += para(run(e.institution, { b: true }), { indent: 300, line: L }); if (e.subtitle) b += para(run(humanize(e.subtitle), { i: true }), { indent: 300, line: L }); if (e.coursework) b += para(run(humanize(e.coursework), { i: true }), { indent: 300, line: L }); }); }
+    if (skills.length) { b += sec("Skills"); skills.forEach(s => { b += para(run(s.label + ":  ", { b: true, size: 9 }) + run(humanize(s.items), { size: 9 }), { line: L }); }); }
+    const bullet = (inner, size, line) => para(run("•\t", { size }) + inner, { indent: 450, hanging: 150, tabs: [{ val: "left", pos: 450 }], line });
+    if (p.experience.length) { b += sec("Work Experience"); p.experience.forEach(x => {
+      b += para(run(humanize(`${x.role}  |  ${x.employer}${x.tech ? `  (${x.tech})` : ""}`), { b: true, size: 9.5 }) + run("\t" + x.date, { size: 9.5 }), { tabs: tab, line: L });
+      lines(x.bullets).forEach(t => { b += bullet(mdRuns(t, { size: 9 }), 9, 1.08 * L); });
+      const ls = parseLinks(x.links); if (ls.length) b += para(run(humanize(x.result, true) + (x.result ? " " : ""), { i: true, size: 8.5 }) + ls.map((l, i) => (i ? run(", ", { size: 8.5 }) : "") + link(l.label, l.url, { size: 8.5 })).join(""), { indent: 480, line: L }); }); }
+    if (p.projects.length) { b += sec("Projects"); p.projects.forEach(x => { b += para(run(humanize(x.title), { b: true }) + run("\t" + x.date), { tabs: tab, line: L }); if (x.tools) b += para(run(x.tools, { b: true, size: 9.5 }), { indent: 300, line: L }); lines(x.bullets).forEach(t => { b += bullet(mdRuns(t, { size: 10 }), 10, L); }); }); }
+    if (p.certifications.length) { b += sec("Certifications"); p.certifications.forEach(c => { b += bullet(run(humanize(c.title), { b: true }), 10, L); if (c.desc) b += para(run(humanize(c.desc), { i: true }), { indent: 300, line: L }); }); }
+    return { body: b, page: 900, author: p.name, title: "CV - " + p.name };
+  });
+}
+function clDocx() {
+  const { p, job } = cvModel(), paras = clParagraphs(), today = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const role = job ? job.title.replace(/\s*[–—-]\s*/g, " ") : "the advertised position";
+  return makeDocx(() => {
+    const r = (t, o = {}) => para(run(humanize(t), { size: 11, b: o.b }), { align: o.align, after: o.after || 0, line: 1.08 });
+    let b = r(p.name, { align: "right", b: true }) + (p.location ? r(p.location, { align: "right" }) : "") + (p.phone ? r(p.phone, { align: "right" }) : "") + r(p.email, { align: "right", after: 120 });
+    b += r(today, { align: "right", after: 160 }) + r("Hiring Manager", { b: true }) + r(job?.company || "Company", { b: true }) + r(job?.location || "Germany", { after: 160 });
+    b += r("Re: Application for " + role, { b: true, after: 160 });
+    paras.forEach(t => { b += para(mdRuns(t, { size: 11 }), { align: "both", after: 200, line: 1.15 }); });
+    b += r("Kind regards,") + r("") + r(p.name, { b: true });
+    return { body: b, page: 1440, author: p.name, title: "Cover Letter - " + p.name };
+  });
+}
+
+/* ---------- downloads capability ---------- */
+let downloads = null;
+const safe = s => String(s || "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") || "file";
+async function offer(filename, data) {
+  if (!downloads) { toast("Downloads aren't available in this view. Open the page on claude.ai to download."); return; }
+  try { await downloads.save({ filename, data }); toast("Saved " + filename); }
+  catch (e) { if (e && e.code === "declined") return; toast(e && e.code === "rate_limited" ? "A save prompt is already open." : "The download didn't work here."); }
+}
+$("#dlCv").onclick = async () => { const blob = await cvDocx(); const j = selectedJob(); offer(`CV_${safe(S.profile.name)}${j ? "_" + safe(j.company) : ""}.docx`, blob); if (j && j.status === "to review") { j.status = "preparing"; save(); renderTracker(); } };
+$("#dlCl").onclick = async () => { if (!clParagraphs().length) { toast("Write at least one paragraph first."); return; } const blob = await clDocx(); const j = selectedJob(); offer(`Cover_Letter_${safe(S.profile.name)}${j ? "_" + safe(j.company) : ""}.docx`, blob); };
+$("#exportBtn").onclick = () => { const d = { ...S }; delete d.example; offer("werkstudent-copilot-data.json", JSON.stringify(d, null, 2)); };
+$("#importFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!d.profile || !Array.isArray(d.jobs)) throw 0; S = d; save(); renderAll(); toast("Your data was imported."); }
+  catch (err) { toast("That file isn't a Werkstudent Copilot export."); }
+  e.target.value = "";
+};
+let armDelete = false;
+$("#deleteAll").onclick = () => {
+  if (!armDelete) { armDelete = true; $("#deleteAll").textContent = "Click again to delete everything"; setTimeout(() => { armDelete = false; $("#deleteAll").textContent = "Delete everything"; }, 4000); return; }
+  armDelete = false; try { localStorage.removeItem(KEY); } catch (e) {}
+  S = { profile: { ...EXAMPLE.profile, name: "", email: "", phone: "", location: "", linkedin: "", github: "", german: "", extra: "", education: [], skills: [], experience: [], projects: [], certifications: [] }, jobs: [] };
+  save(); renderAll(); toast("Everything was deleted from this browser.");
+};
+$("#clearExample").onclick = () => { S.profile = { ...EXAMPLE.profile, name: "", email: "", phone: "", location: "", linkedin: "", github: "", german: "", extra: "", education: [], skills: [], experience: [], projects: [], certifications: [] }; S.jobs = []; delete S.example; save(); renderAll(); location.hash = "profile"; };
+
+/* ---------- TRACKER VIEW ---------- */
+function renderTracker() {
+  const tb = $("#trackTable tbody");
+  tb.innerHTML = S.jobs.length ? "" : `<tr><td colspan="9" class="note">No jobs yet. Check one in step 2.</td></tr>`;
+  S.jobs.forEach(j => {
+    const a = assess(j), tr = document.createElement("tr");
+    tr.innerHTML = `<td>${esc(j.company || "")}</td><td>${j.url ? `<a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>` : esc(j.title)}</td><td class="num">${a.fit.score}%</td>
+      <td>${a.germanOk ? '<span class="chip hit">ok</span>' : `<span class="chip miss">${esc(a.german.required)}</span>`}</td>
+      <td><select aria-label="Status for ${esc(j.title)}">${STATUSES.map(s => `<option${s === j.status ? " selected" : ""}>${s}</option>`).join("")}</select></td>
+      <td><input type="date" value="${esc(j.applied)}" aria-label="Applied on"></td><td><input type="date" value="${esc(j.follow)}" aria-label="Follow up on"></td>
+      <td><input type="text" value="${esc(j.notes)}" aria-label="Notes"></td><td><button type="button" class="btn small danger">Remove</button></td>`;
+    const [sel, ap, fu, no] = tr.querySelectorAll("select, input");
+    sel.onchange = () => { j.status = sel.value; if (j.status === "applied" && !j.applied) { j.applied = new Date().toISOString().slice(0, 10); ap.value = j.applied; } save(); renderStats(); };
+    ap.onchange = () => { j.applied = ap.value; save(); }; fu.onchange = () => { j.follow = fu.value; save(); }; no.oninput = () => { j.notes = no.value; save(); };
+    tr.querySelector("button").onclick = () => { S.jobs = S.jobs.filter(x => x !== j); save(); renderAll(); };
+    tb.appendChild(tr);
+  });
+  renderStats();
+}
+function renderStats() {
+  const sent = S.jobs.filter(j => !["to review", "preparing"].includes(j.status)), n = st => S.jobs.filter(j => j.status === st).length;
+  const pct = x => sent.length ? Math.round(x / sent.length * 100) + "%" : "–";
+  $("#stats").innerHTML = [["Jobs checked", S.jobs.length], ["Applications sent", sent.length], ["Reply rate", pct(n("interview") + n("offer") + n("rejected"))], ["Interview rate", pct(n("interview") + n("offer"))]]
+    .map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+}
+
+/* ---------- routing ---------- */
+const VIEWS = ["profile", "job", "documents", "tracker"];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "job";
+  VIEWS.forEach(x => $("#view-" + x).classList.toggle("on", x === v));
+  document.querySelectorAll("nav.steps a").forEach(a => { if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (v === "documents") { renderJobSelect(); const j = selectedJob(); $("#d-cl").value = j?.cl || ""; renderDocs(); }
+  if (v === "tracker") renderTracker();
+}
+addEventListener("hashchange", route);
+function renderAll() {
+  $("#exampleBanner").hidden = !S.example;
+  renderBasics(); renderLists(); renderJobSelect(); renderTracker();
+  const j = S.jobs[0]; fillJobForm(j); renderVerdict(j); route();
+}
+renderAll();
+document.addEventListener("input", e => { if (S.example && e.target.closest("#view-profile")) { delete S.example; save(); $("#exampleBanner").hidden = true; } });
+(async () => { try { downloads = await window.claude?.use?.("downloads"); } catch (e) { downloads = null; } if (!downloads) { ["#dlCv", "#dlCl", "#exportBtn"].forEach(s => $(s).title = "Downloads work when the page is opened on claude.ai"); } })();
+</script>
+</body>
+</html>

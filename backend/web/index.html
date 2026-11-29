@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Werkstudent Copilot</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%231f4e79%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-size=%2216%22 font-family=%22Arial%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22white%22%3EWC%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>Werkstudent Copilot</b><span>Runs on this computer. You submit every application yourself.</span></div>
+  <nav class="steps" aria-label="Sections">
+    <a href="#inbox" data-view="inbox">Inbox</a>
+    <a href="#companies" data-view="companies">Companies</a>
+    <a href="#documents" data-view="documents">Documents</a>
+    <a href="#tracker" data-view="tracker">Tracker</a>
+    <a href="#profile" data-view="profile">Profile</a>
+    <a href="#settings" data-view="settings">Settings</a>
+  </nav>
+</header>
+
+<main>
+  <!-- FIRST RUN -->
+  <section class="view onboard" id="view-welcome" aria-labelledby="h-welcome">
+    <div class="card">
+      <h2 id="h-welcome">Welcome. Set up your profile first.</h2>
+      <p class="lead" style="margin:0">Your profile is your CV as data; every tailored CV is built from it. Everything stays in the <code>data</code> folder on this computer.</p>
+      <div class="row">
+        <button class="btn primary" type="button" id="startBlank">Start with an empty profile</button>
+        <button class="btn" type="button" id="startExample">Try it with example data</button>
+        <label class="btn" for="restoreFirst">Restore a backup</label><input type="file" id="restoreFirst" accept=".json" hidden>
+      </div>
+    </div>
+  </section>
+
+  <!-- INBOX -->
+  <section class="view" id="view-inbox" aria-labelledby="h-inbox">
+    <div class="row" style="justify-content:space-between;margin-top:8px">
+      <h2 id="h-inbox">Job inbox</h2>
+      <div class="row"><button class="btn primary" type="button" id="scanAll">Scan my companies now</button><button class="btn" type="button" id="addJobBtn">Add a job by hand</button></div>
+    </div>
+    <p class="lead">New jobs from your companies' career pages, best fit first. Jobs that fail your filters or need more German than you have are left out.</p>
+    <div id="followups"></div>
+    <div class="layout">
+      <div class="list" id="inboxList"></div>
+      <div class="card" id="jobPanel"></div>
+    </div>
+  </section>
+
+  <!-- COMPANIES -->
+  <section class="view" id="view-companies" aria-labelledby="h-companies">
+    <h2 id="h-companies" style="margin-top:8px">Companies you watch</h2>
+    <p class="lead">Add the page that lists a company's open jobs. The app reads it when you scan; it never logs in or applies. Pages that load jobs with JavaScript can't be read: add those jobs by hand.</p>
+    <form class="card" id="companyForm" style="margin-bottom:16px">
+      <div class="fields">
+        <label class="f">Company<input type="text" id="c-name" required></label>
+        <label class="f" style="grid-column: span 2">Careers page URL<input type="url" id="c-url" placeholder="https://company.example/careers"></label>
+      </div>
+      <div class="row"><button class="btn primary" type="submit">Add company</button></div>
+    </form>
+    <div class="card"><div class="tablewrap"><table id="companyTable"><thead><tr><th>Company</th><th>Last scan</th><th>Jobs on page</th><th>New</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div></div>
+  </section>
+
+  <!-- DOCUMENTS -->
+  <section class="view" id="view-documents" aria-labelledby="h-docs">
+    <h2 id="h-docs" style="margin-top:8px">Tailored CV and cover letter</h2>
+    <p class="lead">Skills the ad asks for move to the front of each row; nothing is added that isn't in your profile. Check the draft letter carefully: it is a starting point.</p>
+    <div class="grid2">
+      <div class="card">
+        <label class="f">For which job?<select id="d-job"></select></label>
+        <label class="row" style="gap:8px"><input type="checkbox" id="d-tailor" checked> Reorder my skills for this job</label>
+        <label class="f">Fill the page: line spacing
+          <select id="d-scale"><option value="1">Normal</option><option value="1.04">A little more</option><option value="1.08">More</option></select></label>
+        <h3>Cover letter</h3>
+        <div class="row"><button class="btn" type="button" id="draftBtn">Write a first draft</button><span class="note" id="draftHow"></span></div>
+        <label class="f">Body paragraphs (blank line between paragraphs)<textarea id="d-cl" style="min-height:260px"></textarea></label>
+        <div class="row"><button class="btn primary" type="button" id="makeDocs">Create CV and cover letter</button></div>
+      </div>
+      <div class="card" id="docResult"><h3>Files</h3><p class="note">Choose a job and press "Create CV and cover letter". The files open in Word, Google Docs or LibreOffice.</p></div>
+    </div>
+  </section>
+
+  <!-- TRACKER -->
+  <section class="view" id="view-tracker" aria-labelledby="h-tracker">
+    <div class="row" style="justify-content:space-between;margin-top:8px">
+      <h2 id="h-tracker">Applications</h2>
+      <div class="row"><label class="btn" for="importTracker">Import a tracker (.xlsx or .csv)</label><input type="file" id="importTracker" accept=".xlsx,.csv" hidden></div>
+    </div>
+    <p class="lead">The interview rate shows whether your approach works. Update the status as replies come in.</p>
+    <div class="stats" id="stats"></div>
+    <div class="card" style="margin-top:16px"><div class="tablewrap"><table id="appTable"><thead><tr><th>Company</th><th>Role</th><th>Fit</th><th>Status</th><th>Applied</th><th>Follow up</th><th>Notes</th></tr></thead><tbody></tbody></table></div></div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="view" id="view-profile" aria-labelledby="h-profile">
+    <div class="row" style="justify-content:space-between;margin-top:8px"><h2 id="h-profile">Your profile</h2><button class="btn primary" type="button" id="saveProfile">Save profile</button></div>
+    <p class="lead">Write each line as it should appear on your CV. Use **double stars** to make words bold.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Basics</h3>
+        <div class="fields">
+          <label class="f">Full name<input type="text" id="p-name"></label>
+          <label class="f">Email<input type="email" id="p-email"></label>
+          <label class="f">Phone<input type="text" id="p-phone"></label>
+          <label class="f">City line on CV<input type="text" id="p-location" placeholder="10115 Berlin (Germany)"></label>
+          <label class="f">LinkedIn URL<input type="url" id="p-linkedin"></label>
+          <label class="f">GitHub URL<input type="url" id="p-github"></label>
+          <label class="f">Your German level
+            <select id="p-german"><option value="">Not set</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
+          <label class="f">Extra header items (optional)<input type="text" id="p-extra" placeholder="Date of birth; nationality"></label>
+        </div>
+        <h3>Which jobs to show</h3>
+        <div class="row" id="p-roles">
+          <label><input type="checkbox" value="werkstudent"> Werkstudent</label>
+          <label><input type="checkbox" value="internship"> Internship</label>
+          <label><input type="checkbox" value="thesis"> Thesis</label>
+          <label><input type="checkbox" value="graduate"> Graduate / entry level</label>
+        </div>
+        <div class="fields">
+          <label class="f">Skip jobs whose title contains<input type="text" id="p-exclude" placeholder="sales, support, fpga"></label>
+          <label class="f">Only jobs mentioning one of (optional)<input type="text" id="p-include" placeholder="5g, network, python"></label>
+        </div>
+        <p class="note" style="margin:0">Leave "Skip" empty to use the defaults: sales, marketing, support, security, antenna and FPGA roles.</p>
+      </div>
+      <div class="card" id="listEditors"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings" aria-labelledby="h-settings">
+    <h2 id="h-settings" style="margin-top:8px">Settings</h2>
+    <div class="grid2" style="margin-top:16px">
+      <form class="card" id="settingsForm">
+        <h3>AI cover letter drafts (optional)</h3>
+        <p class="note" style="margin:0">Without a key, drafts are built offline from your profile. With your own Anthropic API key, your profile and the job ad are sent to Anthropic to write a better draft. The key is stored only in this computer's data folder.</p>
+        <label class="f">Anthropic API key<input type="text" id="s-key" autocomplete="off" placeholder="sk-ant-…"></label>
+        <p class="note" id="s-keyhint" style="margin:0"></p>
+        <label class="f">Model<input type="text" id="s-model"></label>
+        <label class="row" style="gap:8px"><input type="checkbox" id="s-scan"> Scan my companies when the app starts</label>
+        <div class="row"><button class="btn primary" type="submit">Save settings</button><button class="btn danger" type="button" id="s-removekey">Remove key</button></div>
+      </form>
+      <div class="card">
+        <h3>Backup</h3>
+        <p class="note" style="margin:0">One file with your profile, companies, jobs and applications (not your API key). Keep a copy somewhere safe.</p>
+        <div class="row"><a class="btn" href="/export" download="werkstudent-copilot-backup.json" style="text-decoration:none">Download backup</a>
+          <label class="btn" for="restoreFile">Restore from backup</label><input type="file" id="restoreFile" accept=".json" hidden></div>
+        <p class="note" style="margin:0">Restoring replaces everything currently in the app.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="addJobDialog" style="border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:640px;width:calc(100% - 32px)">
+  <form id="addJobForm" class="verdict" method="dialog">
+    <h3>Add a job by hand</h3>
+    <div class="fields">
+      <label class="f">Job title<input type="text" id="a-title" required></label>
+      <label class="f">Company<input type="text" id="a-company"></label>
+      <label class="f">Location<input type="text" id="a-location"></label>
+      <label class="f">Link to the ad<input type="url" id="a-url"></label>
+    </div>
+    <label class="f">Ad text (leave empty to read it from the link)<textarea id="a-ad" style="min-height:180px"></textarea></label>
+    <div class="row"><button class="btn primary" type="submit" value="add">Add and check</button><button class="btn" type="button" id="a-cancel">Cancel</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

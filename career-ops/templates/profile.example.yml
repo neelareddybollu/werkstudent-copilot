@@ -1,0 +1,63 @@
+# career-ops profile (example for junior / entry-level telecom and networking roles in Germany)
+candidate:
+  full_name: "Your Name"
+  email: "you@example.com"
+  phone: ""
+  location: "City, Germany"
+  linkedin: ""
+  github: ""
+
+target_roles:
+  primary:
+    - "Junior 5G / RAN Engineer"
+    - "Junior O-RAN / Open RAN Software Engineer"
+    - "Graduate / Entry-level Telecommunications Engineer"
+  archetypes:
+    - name: "5G/6G RAN & O-RAN Engineer (software, integration, test)"
+      level: "Junior / Entry"
+      fit: "primary"
+    - name: "5G Core / Mobile Network Software Engineer"
+      level: "Junior / Entry"
+      fit: "primary"
+    - name: "Wireless / Telecom Systems, Test & Integration Engineer"
+      level: "Junior / Entry"
+      fit: "secondary"
+    - name: "Network Engineer in telco / ICT"
+      level: "Junior / Entry"
+      fit: "adjacent"
+
+narrative:
+  headline: "One sentence about who you are and what you build"
+  superpowers:
+    - "..."
+  proof_points:
+    - name: "Your strongest project or contribution"
+      url: ""
+      hero_metric: "What it achieved"
+
+compensation:
+  target_range: ""      # leave empty to score compensation as unknown
+  currency: "EUR"
+  minimum: ""
+  location_flexibility: "Germany"
+
+location:
+  country: "Germany"
+  city: ""
+  timezone: "CET"
+  authorized_in: []
+
+language:
+  output: en
+
+spend_tier: standard
+
+# Hard rules: a job that breaks one is skipped before it is scored
+dealbreakers:
+  - "Role requires fluent, native or C1+ German (German 'a plus' is fine)"
+  - "Role requires a driving licence"
+  - "Senior, lead, principal, manager or architect level, or 3+ years of professional experience required"
+  - "Thesis-only position"
+
+pipeline:
+  triage_threshold: 3.5

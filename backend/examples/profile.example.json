@@ -1,0 +1,33 @@
+{
+  "name": "Alex Example",
+  "email": "alex.example@example.com",
+  "phone": "+49 151 00000000",
+  "location": "10115 Berlin (Germany)",
+  "linkedin": {"label": "linkedin.com/in/alex-example", "url": "https://linkedin.com/in/alex-example"},
+  "github": {"label": "github.com/alex-example", "url": "https://github.com/alex-example"},
+  "header_extra": [],
+  "german_level": "B1",
+  "education": [
+    {"title": "M.Sc. Communications Engineering", "institution": "Example University, Germany", "date": "2025 – Present",
+     "subtitle": "Specialisation: Wireless Networks", "coursework": "Relevant Coursework: Mobile Communication, Networking, Machine Learning"},
+    {"title": "B.Sc. Electrical Engineering", "institution": "Example Institute of Technology", "date": "2020 – 2024"}
+  ],
+  "skills": [
+    {"label": "Networks", "items": "TCP/IP, 5G NR, LTE, Wireshark, Network Simulation"},
+    {"label": "Programming", "items": "Python, C++, Linux, Git, Docker"},
+    {"label": "Languages", "items": "English (C1), German (B1)"}
+  ],
+  "experience": [
+    {"role": "Working Student", "employer": "Example Telecom GmbH, Berlin", "date": "Oct 2025 – Present",
+     "bullets": ["**Automated lab test reports** in Python, cutting manual work for the test team."]}
+  ],
+  "projects": [
+    {"title": "LTE Throughput Simulator", "tools": "Python / NumPy", "date": "03/2025 – 06/2025",
+     "bullets": ["Simulated downlink throughput under different scheduling strategies."]}
+  ],
+  "certifications": [
+    {"title": "Example Networking Certificate, Example Academy, 2025.", "desc": "Routing, switching and IP addressing fundamentals."}
+  ],
+  "preferences": {"role_types": ["werkstudent", "internship"], "include_keywords": [], "exclude_keywords": []},
+  "layout": {"line_spacing_scale": 1.0}
+}

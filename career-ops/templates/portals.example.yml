@@ -1,0 +1,173 @@
+# Example career-ops portals (junior / entry-level 5G, O-RAN, telecom, networks in Germany)
+# Run from career-ops/app:  node scan.mjs --since 2
+title_filter:
+  positive:
+    - "5G"
+    - "6G"
+    - "O-RAN"
+    - "ORAN"
+    - "Open RAN"
+    - "word:RAN"
+    - "Radio Access"
+    - "Mobilfunk"
+    - "Mobile Network"
+    - "Mobile Communication"
+    - "Telecommunication"
+    - "Telecommunications"
+    - "Telekommunikation"
+    - "Telecom"
+    - "Telco"
+    - "Wireless"
+    - "Funk"
+    - "Nachrichtentechnik"
+    - "Kommunikationstechnik"
+    - "Netzwerk"
+    - "Network"
+    - "3GPP"
+    - "LTE"
+    - "Core Network"
+    - "Protocol"
+    - "Protokoll"
+    - "ICT"
+    - "xApp"
+    - "RIC"
+  negative:
+    - "Senior"
+    - "Sr."
+    - "Lead"
+    - "Principal"
+    - "Staff"
+    - "Head"
+    - "Director"
+    - "Manager"
+    - "Architect"
+    - "Werkstudent"
+    - "Working Student"
+    - "Student"
+    - "Praktikum"
+    - "Praktikant"
+    - "word:Intern"
+    - "Internship"
+    - "Thesis"
+    - "Masterarbeit"
+    - "Bachelorarbeit"
+    - "Abschlussarbeit"
+    - "Ausbildung"
+    - "Duales Studium"
+    - "PhD"
+    - "Antenna"
+    - "Antenne"
+    - "Beamforming"
+    - "FPGA"
+    - "Firmware"
+    - "Embedded"
+    - "HDL"
+    - "Security"
+    - "Cyber"
+    - "Sicherheit"
+    - "Support"
+    - "Helpdesk"
+    - "Sales"
+    - "Vertrieb"
+
+location_filter:
+  always_allow:
+    - "Germany"
+    - "Deutschland"
+    - "Berlin"
+  allow:
+    - "Germany"
+    - "Deutschland"
+    - "Berlin"
+    - "Munich"
+    - "München"
+    - "Nuremberg"
+    - "Nürnberg"
+    - "Erlangen"
+    - "Düsseldorf"
+    - "Ulm"
+    - "Dresden"
+    - "Aachen"
+    - "Herzogenrath"
+    - "Hamburg"
+    - "Frankfurt"
+    - "Stuttgart"
+    - "Karlsruhe"
+    - "Cologne"
+    - "Köln"
+    - "Montabaur"
+    - "Sulzbach"
+    - "Remote"
+
+search_queries: []
+
+tracked_companies:
+  - name: Huawei Research Center Germany
+    careers_url: https://huaweiresearchcentergermanyaustria.teamtailor.com
+    enabled: true
+  - name: Ericsson
+    careers_url: https://jobs.ericsson.com
+    provider: phenom
+    enabled: true
+  - name: Nokia
+    careers_url: https://jobs.nokia.com/en/sites/CX_1/jobs
+    provider: oraclecloud
+    oracle_host: jobs.nokia.com
+    siteNumber: CX_1
+    enabled: true
+  - name: Emerson / NI
+    careers_url: https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs
+    provider: oraclecloud
+    enabled: true
+  - name: Siemens
+    careers_url: https://jobs.siemens.com/de_DE/externaljobs/SearchJobs
+    provider: avature
+    api: https://jobs.siemens.com/de_DE/externaljobs/SearchJobs
+    enabled: true
+  - name: Qualcomm
+    careers_url: https://careers.qualcomm.com/careers?domain=qualcomm.com
+    eightfold_host: careers.qualcomm.com
+    provider: eightfold
+    max_pages: 60
+    enabled: true
+  - name: Vodafone Germany
+    careers_url: https://jobs.vodafone.com/careers?domain=vodafone.com
+    eightfold_host: jobs.vodafone.com
+    provider: eightfold
+    max_pages: 60
+    enabled: true
+  - name: Airbus
+    careers_url: https://ag.wd3.myworkdayjobs.com/en-US/Airbus
+    enabled: true
+  - name: NXP Semiconductors
+    careers_url: https://nxp.wd3.myworkdayjobs.com/careers
+    enabled: true
+  - name: Fraunhofer
+    careers_url: https://jobs.fraunhofer.de
+    provider: successfactors
+    api: https://jobs.fraunhofer.de
+    enabled: true
+  - name: Keysight Technologies
+    careers_url: https://jobs.keysight.com
+    provider: successfactors
+    api: https://jobs.keysight.com
+    enabled: true
+  - name: BWI
+    careers_url: https://www.bwi.de/karriere/stellenangebote
+    provider: bwi
+    enabled: true
+  # Rohde & Schwarz, 1&1, Deutsche Telekom, O2 Telefonica, VIAVI, Mavenir, Rakuten: no supported
+  # provider found yet - still checked in Chrome by the daily scan (Telekom skipped by rule).
+
+job_boards:
+  - name: Arbeitsagentur - junior telecom / 5G
+    provider: arbeitsagentur
+    arbeitsagentur:
+      keywords: ["5G", "O-RAN", "Mobilfunk", "Nachrichtentechnik", "Telekommunikation Ingenieur", "Junior Netzwerk Ingenieur", "Wireless Engineer", "RAN Engineer"]
+      days: 7
+      size: 100
+      angebotsart: [1]
+    enabled: true
+  - name: GermanTechJobs
+    provider: germantechjobs
+    enabled: true
