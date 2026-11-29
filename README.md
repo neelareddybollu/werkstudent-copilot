@@ -1,10 +1,26 @@
 # Werkstudent Copilot
 
-A private app for finding Werkstudent and internship jobs in Germany and preparing
-a tailored one-page CV and cover letter for each. It runs on your own computer:
-your CV and applications never leave it. **You submit every application
-yourself** on the company's own form; the app never applies for you and never
-automates LinkedIn.
+A free, open-source app for finding Werkstudent, internship and junior jobs in
+Germany and preparing a tailored one-page CV and cover letter for each. It runs
+locally on your own computer, so your CV and applications stay with you.
+**You submit every application yourself** on the company's own form; the app
+never applies for you and never automates LinkedIn.
+
+## How to use it
+
+1. **Download:** click **Code → Download ZIP** above and unzip it, or run
+   `git clone https://github.com/neelareddybollu/werkstudent-copilot.git`
+2. **Install Python 3.11 or newer** from [python.org](https://www.python.org/downloads/)
+   (on Windows, tick **"Add python.exe to PATH"**).
+3. **Start:** double-click `start.bat` on Windows, or run `./start.sh` on macOS / Linux.
+   Your browser opens http://127.0.0.1:8000.
+4. **Set up:** fill in your **Profile** (your CV), add a few **Companies** and press **Scan**.
+5. **Apply:** open a job in the **Inbox**, press **Prepare documents**, check the CV and
+   cover letter, submit them yourself on the company's site, and mark the job as applied.
+6. **Optional:** run `career-ops/setup_career_ops.bat` (or `.sh`) to add
+   [career-ops](https://github.com/career-ops-hq/career-ops) for portal scanning and 1-5 job scores.
+
+More detail on each step is below.
 
 ## What it does
 
