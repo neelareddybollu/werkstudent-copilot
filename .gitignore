@@ -1,0 +1,23 @@
+# Personal data never goes into the repository
+data/
+*.db
+*.sqlite
+.env
+*.docx
+*.pdf
+!backend/tests/fixtures/*.pdf
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Editors
+.vscode/
+.idea/
+
+# career-ops is cloned by career-ops/setup_career_ops.*, not stored here
+career-ops/app/
+node_modules/
